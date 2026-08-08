@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel do Vendedor - Isaac Blox & Rot</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background-color: #0b0b12; color: #fff; font-family: 'Segoe UI', sans-serif; padding: 20px; max-width: 600px; margin: 0 auto; }
+        h1 { color: #ff007f; text-align: center; margin-bottom: 20px; }
+        .card { background: #141421; border: 1px solid #252538; padding: 20px; border-radius: 12px; margin-bottom: 20px; }
+        .form-group { margin-bottom: 10px; }
+        label { display: block; font-size: 0.8rem; color: #a0a0b8; margin-bottom: 4px; }
+        input, select { width: 100%; padding: 10px; background: #0d0d16; border: 1px solid #2a2a3e; color: #fff; border-radius: 6px; box-sizing: border-box; }
+        button.btn-add { width: 100%; background: #00d9ff; color: #000; border: none; padding: 12px; font-weight: bold; border-radius: 6px; cursor: pointer; margin-top: 10px; }
+        .stock-item { background: #0e0e18; border: 1px solid #222233; border-radius: 8px; padding: 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+        .btn-qty { background: #1f1f30; color: #fff; border: 1px solid #33334d; width: 30px; height: 30px; border-radius: 4px; cursor: pointer; }
+        .btn-del { background: rgba(255, 51, 102, 0.2); color: #ff3366; border: none; width: 30px; height: 30px; border-radius: 4px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <h1>Painel do Vendedor</h1>
+
+    <div class="card">
+        <h3>Cadastrar Novo Produto</h3>
+        <br>
+        <div class="form-group">
+            <label>Nome do Item/Conta</label>
+            <input type="text" id="prodName" placeholder="Ex: Conta Blox Fruits V4">
+        </div>
+        <div class="form-group">
+            <label>Categoria</label>
+            <select id="prodCategory">
+                <option value="Roblox Account">Roblox Account</option>
+                <option value="Brainrot Item">Brainrot Item</option>
+            </select>
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <div class="form-group" style="flex: 1;">
+                <label>Preço (R$)</label>
+                <input type="number" id="prodPrice" step="0.01" placeholder="45.00">
+            </div>
+            <div class="form-group" style="flex: 1;">
+                <label>Estoque</label>
+                <input type="number" id="prodQty" placeholder="5">
+            </div>
+        </div>
+        <button class="btn-add" onclick="addProduct()">Adicionar à Loja</button>
+    </div>
+
+    <div class="card">
+        <h3>Gerenciar Estoque (Tempo Real)</h3>
+        <br>
+        <div id="stockList"></div>
+    </div>
+
+    <!-- Scripts do Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+    <script>
+        // Substitua com os dados do seu projeto no Firebase (iguais aos da index.html)
+        const firebaseConfig = {
+            apiKey: "SUA_API_KEY_AQUI",
+            authDomain: "seu-projeto.firebaseapp.com",
+            databaseURL: "https://seu-projeto-default-rtdb.firebaseio.com",
+            projectId: "seu-projeto",
+            storageBucket: "seu-projeto.appspot.com",
+            messagingSenderId: "123456789",
+            appId: "1:123456789:web:abcdef"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // Ouve e atualiza o painel de admin em tempo real
+        database.ref('products').on('value', (snapshot) => {
+            const data = snapshot.val();
+            const list = document.getElementById('stockList');
+            list.innerHTML = '';
+
+            if (!data) return;
+
+            Object.keys(data).forEach(id => {
+                const p = data[id];
+                list.innerHTML += `
+                    <div class="stock-item">
+                        <div>
+                            <strong>${p.name}</strong><br>
+                            <small>R$ ${parseFloat(p.price).toFixed(2)} | Qtd: ${p.stock}</small>
+                        </div>
+                        <div>
+                            <button class="btn-qty" onclick="changeStock('${id}', ${p.stock - 1})">-</button>
+                            <button class="btn-qty" onclick="changeStock('${id}', ${p.stock + 1})">+</button>
+                            <button class="btn-del" onclick="deleteProduct('${id}')"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </div>
+                `;
+            });
+        });
+
+        function addProduct() {
+            const name = document.getElementById('prodName').value;
+            const category = document.getElementById('prodCategory').value;
+            const price = parseFloat(document.getElementById('prodPrice').value);
+            const stock = parseInt(document.getElementById('prodQty').value);
+
+            if (name && !isNaN(price) && !isNaN(stock)) {
+                const newRef = database.ref('products').push();
+                newRef.set({ name, category, price, stock });
+
+                document.getElementById('prodName').value = '';
+                document.getElementById('prodPrice').value = '';
+                document.getElementById('prodQty').value = '';
+            }
+        }
+
+        function changeStock(id, newQty) {
+            if (newQty >= 0) {
+                database.ref('products/' + id).update({ stock: newQty });
+            }
+        }
+
+        function deleteProduct(id) {
+            database.ref('products/' + id).remove();
+        }
+    </script>
+</body>
+</html>
